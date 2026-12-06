@@ -20,7 +20,7 @@ enum GameType {
   MINES
 }
 
-enum GameStatus {
+enum GameActionType {\n  OPEN_CELL\n}\n\nenum GameStatus {
   ACTIVE
   WON
   LOST
@@ -83,4 +83,17 @@ model GameRound {
   transactions   Transaction[]
 
   @@index([userId, status, createdAt])
+}
+
+model GameAction {
+  id             String          @id @default(cuid())
+  userId         String
+  roundId        String
+  type           GameActionType
+  cellIndex      Int?
+  idempotencyKey String          @unique
+  createdAt      DateTime        @default(now())
+  round          GameRound       @relation(fields: [roundId], references: [id], onDelete: Cascade)
+
+  @@index([userId, roundId, createdAt])
 }
