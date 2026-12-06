@@ -20,7 +20,11 @@ enum GameType {
   MINES
 }
 
-enum GameActionType {\n  OPEN_CELL\n}\n\nenum GameStatus {
+enum GameActionType {
+  OPEN_CELL
+}
+
+enum GameStatus {
   ACTIVE
   WON
   LOST
@@ -37,7 +41,8 @@ model User {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   wallet      Wallet?
-  transactions Transaction[]
+  transactions   Transaction[]
+  actions        GameAction[]
   gameRounds  GameRound[]
 }
 
