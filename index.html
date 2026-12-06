@@ -1,0 +1,76 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneTop</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#090d20;color:white;font-family:Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+.logo{font-size:27px;font-weight:bold}.logo span{color:#39ddd2}
+.balance,.game,.task{background:#192143;border:1px solid #35416c;border-radius:16px;padding:15px}
+.hero{padding:24px;border-radius:22px;background:linear-gradient(130deg,#633bd0,#176d88)}
+h1{font-size:27px}
+button{border:0;border-radius:12px;padding:13px 17px;background:#8057ef;color:white;font-weight:bold}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.game{color:white;text-align:left;min-height:110px;font-size:17px}
+.emoji{font-size:30px}
+.task{margin:10px 0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#151c38;padding:15px;display:flex;justify-content:space-around}
+nav button{background:transparent}
+small{color:#abb6d5}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">ONE<span>TOP</span></div>
+<div class="balance">🪙 <b id="coins">1000</b></div>
+</header>
+<section class="hero">
+<small>ДОБРО ПОЖАЛОВАТЬ</small>
+<h1>Твой мир игр начинается здесь!</h1>
+<p>Играй и получай виртуальные монеты.</p>
+<button onclick="bonus()">Забрать бонус +100</button>
+</section>
+<h2>🎮 Популярные игры</h2>
+<div class="games">
+<button class="game" onclick="play('Mines')">💣<br>Mines</button>
+<button class="game" onclick="play('Dice')">🎲<br>Dice</button>
+<button class="game" onclick="play('Plinko')">🔮<br>Plinko</button>
+<button class="game" onclick="play('Кейсы')">🎁<br>Кейсы</button>
+</div>
+<h2>🎯 Задания</h2>
+<div class="task">📅 Ежедневный бонус</div>
+<div class="task">🎮 Попробуй игру</div>
+<h2>👤 Профиль</h2>
+<div class="task">Уровень 1 · Виртуальный баланс: <b id="profile">1000</b></div>
+<p><small>Демо-проект OneTop. Только виртуальные монеты, без денежных ставок и выплат.</small></p>
+<nav>
+<button onclick="location.reload()">⌂ Главная</button>
+<button onclick="play('Игры')">🎮 Игры</button>
+<button onclick="bonus()">🎁 Бонус</button>
+<button onclick="alert('Профиль OneTop')">👤 Профиль</button>
+</nav>
+<script>
+let coins=1000;
+function update(){
+document.getElementById('coins').textContent=coins;
+document.getElementById('profile').textContent=coins;
+}
+function bonus(){
+coins+=100;update();
+alert('Получено 100 виртуальных монет!');
+}
+function play(name){
+alert(name+' — скоро появится в OneTop!');
+}
+if(window.Telegram?.WebApp){
+Telegram.WebApp.ready();
+Telegram.WebApp.expand();
+}
+</script>
+</body>
+</html>
