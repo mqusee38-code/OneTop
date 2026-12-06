@@ -7,8 +7,6 @@ import {
   validateMinesConfig
 } from "./math.js";
 
-type Db = PrismaClient | Prisma.TransactionClient;
-
 export class GameError extends Error {
   constructor(message: string, public readonly statusCode = 400) {
     super(message);
@@ -70,6 +68,7 @@ export async function startMinesRound(
   return db.$transaction(async (tx) => {
     const prior = await tx.gameRound.findUnique({ where: { idempotencyKey } });
     if (prior) {
+      if (prior.bet !== BigInt(bet) || prior.mineCount !== mineCount) throw new GameError("Idempotency key was already used for different settings", 409);
       const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId } });
       return { round: publicRound(prior), balance: wallet.balance.toString(), replayed: true };
     }
@@ -116,9 +115,10 @@ export async function openMinesCell(
   const idempotencyKey = `mines-open:${userId}:${requestKey}`;
 
   return db.$transaction(async (tx) => {
-    const prior = await tx.transaction.findUnique({ where: { idempotencyKey } });
+    const prior = await tx.gameAction.findUnique({ where: { idempotencyKey } });
     if (prior) {
-      const round = await tx.gameRound.findUniqueOrThrow({ where: { id: roundId, userId } });
+      if (prior.roundId !== roundId || prior.cellIndex !== cellIndex) throw new GameError("Idempotency key was already used for a different action", 409);
+      const round = await tx.gameRound.findFirstOrThrow({ where: { id: roundId, userId } });
       const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId } });
       return { round: publicRound(round), balance: wallet.balance.toString(), replayed: true, hitMine: round.status === "LOST" };
     }
@@ -133,13 +133,7 @@ export async function openMinesCell(
         where: { id: round.id },
         data: { status: "LOST", openedCells: [...opened, cellIndex] }
       });
-      await tx.transaction.create({
-        data: {
-          userId, type: "ADMIN_ADJUSTMENT", amount: 0n,
-          balanceAfter: (await tx.wallet.findUniqueOrThrow({ where: { userId } })).balance,
-          idempotencyKey, gameRoundId: round.id
-        }
-      });
+      await tx.gameAction.create({ data: { userId, roundId: round.id, type: "OPEN_CELL", cellIndex, idempotencyKey } });
       return {
         round: { ...publicRound(lost), revealedMines: mines },
         balance: (await tx.wallet.findUniqueOrThrow({ where: { userId } })).balance.toString(),
@@ -152,13 +146,7 @@ export async function openMinesCell(
       where: { id: round.id },
       data: { openedCells: safeOpened }
     });
-    await tx.transaction.create({
-      data: {
-        userId, type: "ADMIN_ADJUSTMENT", amount: 0n,
-        balanceAfter: (await tx.wallet.findUniqueOrThrow({ where: { userId } })).balance,
-        idempotencyKey, gameRoundId: round.id
-      }
-    });
+    await tx.gameAction.create({ data: { userId, roundId: round.id, type: "OPEN_CELL", cellIndex, idempotencyKey } });
     return {
       round: publicRound(updated),
       balance: (await tx.wallet.findUniqueOrThrow({ where: { userId } })).balance.toString(),
@@ -179,7 +167,8 @@ export async function cashOutMinesRound(
   return db.$transaction(async (tx) => {
     const prior = await tx.transaction.findUnique({ where: { idempotencyKey } });
     if (prior) {
-      const round = await tx.gameRound.findUniqueOrThrow({ where: { id: roundId, userId } });
+      if (prior.gameRoundId !== roundId) throw new GameError("Idempotency key was already used for a different round", 409);
+      const round = await tx.gameRound.findFirstOrThrow({ where: { id: roundId, userId } });
       const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId } });
       return { round: publicRound(round), balance: wallet.balance.toString(), replayed: true };
     }
