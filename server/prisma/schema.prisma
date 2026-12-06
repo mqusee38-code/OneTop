@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum LedgerType {
+  START_GAME
+  CASH_OUT
+  DAILY_BONUS
+  MISSION_REWARD
+  REFERRAL_REWARD
+  ADMIN_ADJUSTMENT
+}
+
+enum GameType {
+  MINES
+}
+
+enum GameStatus {
+  ACTIVE
+  WON
+  LOST
+  CANCELLED
+}
+
+model User {
+  id          String      @id @default(cuid())
+  telegramId  String      @unique
+  username    String?
+  firstName   String?
+  lastName    String?
+  photoUrl    String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  wallet      Wallet?
+  transactions Transaction[]
+  gameRounds  GameRound[]
+}
+
+model Wallet {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  balance   BigInt   @default(1000)
+  version   Int      @default(0)
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Transaction {
+  id             String     @id @default(cuid())
+  userId         String
+  type           LedgerType
+  amount         BigInt
+  balanceAfter   BigInt
+  idempotencyKey String     @unique
+  gameRoundId    String?
+  createdAt      DateTime   @default(now())
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameRound      GameRound? @relation(fields: [gameRoundId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([gameRoundId])
+}
+
+model GameRound {
+  id             String     @id @default(cuid())
+  userId         String
+  type           GameType   @default(MINES)
+  status         GameStatus @default(ACTIVE)
+  bet            BigInt
+  mineCount      Int
+  minePositions  Json
+  openedCells    Json       @default("[]")
+  payout         BigInt     @default(0)
+  idempotencyKey String     @unique
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions   Transaction[]
+
+  @@index([userId, status, createdAt])
+}
